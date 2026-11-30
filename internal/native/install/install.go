@@ -161,6 +161,12 @@ func Run(ctx context.Context, root string, choices Choices, logf runutil.LogFunc
 	if err := runutil.Command(ctx, logf, comfyPath, venv.Env, "uv", "pip", "install", "-r", "requirements.txt"); err != nil {
 		return err
 	}
+	// Explicit: the launcher points SSL_CERT_FILE at certifi on Windows.
+	if err := runutil.Command(ctx, logf, comfyPath, venv.Env, "uv", "pip", "install", "certifi"); err != nil {
+		warnings = append(warnings, "certifi: "+err.Error())
+		log(logf, "WARNING: certifi install error: "+err.Error())
+	}
+	venv.Env = withCertifiTrust(venv.Env, comfyPath, runtime.GOOS)
 	if choices.WantFFmpeg {
 		if err := ffmpeg.Install(ctx, comfyPath, cfg.URLs["ffmpeg_windows"], logf); err != nil {
 			warnings = append(warnings, "FFmpeg: "+err.Error())
