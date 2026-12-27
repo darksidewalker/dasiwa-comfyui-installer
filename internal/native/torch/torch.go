@@ -218,7 +218,7 @@ func PlanInstall(hw Hardware, cudaTarget string, cfg CUDAConfig, pinTorch string
 
 func PriorityInstallArgs(wantSage bool, isWindows bool, pinTorch string, hw Hardware, cudaTarget string) []string {
 	packages := append([]string{}, PriorityPackages...)
-	wantTriton := strings.EqualFold(strings.TrimSpace(hw.Vendor), "NVIDIA") && !isGTX10(hw) && (wantSage || isWindows)
+	wantTriton := strings.EqualFold(strings.TrimSpace(hw.Vendor), "NVIDIA") && !isGTX10(hw)
 	if wantTriton {
 		tritonTorch := pinTorch
 		if tritonTorch == "" && !isGTX10(hw) && effectiveNVIDIACUDA(cudaTarget) == "13.0" {

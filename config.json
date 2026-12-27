@@ -98,6 +98,21 @@
         "url": "https://huggingface.co/darksidewalker/DaSiWa-LTX2.3/resolve/main/Lora/LTX2.3_DMD_v2_avgrank86_audio160_L80-D20.safetensors"
     },
     {
+        "name": "LTX 2.5 Gemma4 12b Text Encoder (projection baked in)",
+        "type": "models/text_encoders",
+        "url": "https://huggingface.co/comfyicu/LTX-2.5/resolve/main/text_encoders/gemma4-12b-with-proj-ltx-2.5-comfy-int8-convrot.safetensors"
+    },
+    {
+        "name": "LTX 2.5 Video VAE",
+        "type": "models/vae/LTX2/",
+        "url": "https://huggingface.co/comfyicu/LTX-2.5/resolve/main/vae/ltx-2.5-video-vae-bf16.safetensors"
+    },
+    {
+        "name": "LTX 2.5 Audio VAE (same weights as 2.3)",
+        "type": "models/vae/LTX2/",
+        "url": "https://huggingface.co/comfyicu/LTX-2.5/resolve/main/vae/ltx-2.5-audio-vae-bf16.safetensors"
+    },
+    {
         "name": "Krea2 Qwen3 VL 4b Text Encoder",
         "type": "models/text_encoders",
         "url": "https://huggingface.co/Comfy-Org/Qwen3-VL/resolve/main/text_encoders/qwen3vl_4b_fp8_scaled.safetensors"
