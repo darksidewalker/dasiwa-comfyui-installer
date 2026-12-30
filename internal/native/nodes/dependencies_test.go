@@ -62,3 +62,27 @@ func TestDependencyLogIsBoundedAndConcurrent(t *testing.T) {
 		t.Fatal("unbounded output")
 	}
 }
+
+func TestLlamaConstraintCapsOnlyWithoutAvx512(t *testing.T) {
+	line := "llama-cpp-python>=0.3.26"
+	capped := "llama-cpp-python>=0.3.26,<0.3.37"
+	if got := llamaConstraint(line, false); got != capped {
+		t.Fatalf("no-avx512 must cap: %s", got)
+	}
+	if got := llamaConstraint(line, true); got != line {
+		t.Fatalf("avx512 must allow newest: %s", got)
+	}
+	if got := llamaConstraint(capped, true); got != line {
+		t.Fatalf("avx512 must lift an existing cap: %s", got)
+	}
+	if got := llamaConstraint(capped, false); got != capped {
+		t.Fatalf("no-avx512 must keep an existing cap: %s", got)
+	}
+	if got := llamaConstraint("llama-cpp-python", false); got != "llama-cpp-python,<0.3.37" {
+		t.Fatalf("bare requirement must cap: %s", got)
+	}
+}
+
+func TestAvx512SupportedDoesNotPanic(t *testing.T) {
+	_ = avx512Supported() // hardware-dependent; only the call must be safe
+}

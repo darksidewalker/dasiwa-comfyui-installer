@@ -8,11 +8,39 @@ import (
 	"strings"
 	"sync"
 
+	"golang.org/x/sys/cpu"
+
 	"github.com/darksidewalker/dasiwa-comfyui-installer/internal/native/runutil"
 )
 
 var llamaRequirement = regexp.MustCompile(`(?i)^llama[-_]cpp[-_]python\b`)
 var cudaVersion = regexp.MustCompile(`^[0-9]+\.[0-9]+$`)
+
+// avx512Ceiling is the first llama-cpp-python release built with AVX-512; it
+// dies with an illegal instruction (Windows 0xc000001d) on CPUs lacking
+// AVX-512. 0.3.36 is the last build that runs on every CPU.
+const avx512Ceiling = "<0.3.37"
+
+// avx512Supported reports whether this machine's CPU can run an AVX-512 build.
+// The installer runs on the target machine, so this is the target's CPU; on
+// non-x86 it is false, which keeps the safe cap.
+func avx512Supported() bool { return cpu.X86.HasAVX512F }
+
+// llamaConstraint keeps the requirement's own floor and adds the AVX-512 cap
+// only when the CPU needs it; on an AVX-512 CPU the cap is lifted so the
+// newest wheel is allowed.
+func llamaConstraint(line string, avx512 bool) string {
+	parts := []string{}
+	for _, p := range strings.Split(line, ",") {
+		if p = strings.TrimSpace(p); p != "" && p != avx512Ceiling {
+			parts = append(parts, p)
+		}
+	}
+	if !avx512 {
+		parts = append(parts, avx512Ceiling)
+	}
+	return strings.Join(parts, ",")
+}
 
 func llamaIndex(cuda string) (string, error) {
 	cuda = strings.TrimSpace(cuda)
@@ -46,8 +74,15 @@ func prepareLlama(ctx context.Context, env []string, python, reqPath string, log
 		if err != nil {
 			return err
 		}
+		avx512 := avx512Supported()
+		req := llamaConstraint(line, avx512)
+		if avx512 {
+			log(logf, "CPU has AVX-512: allowing the newest llama-cpp-python wheel ("+req+").")
+		} else {
+			log(logf, "CPU lacks AVX-512: capping llama-cpp-python below the 0.3.37 AVX-512 line to "+req+".")
+		}
 		log(logf, "Installing llama-cpp-python binary wheel from "+index+" (Python/platform compatibility checked by uv; no source build)...")
-		args := []string{"pip", "install", "--python", python, "--only-binary", "llama-cpp-python", "--reinstall-package", "llama-cpp-python", "--index", index, line}
+		args := []string{"pip", "install", "--python", python, "--only-binary", "llama-cpp-python", "--reinstall-package", "llama-cpp-python", "--index", index, req}
 		if err := runutil.Command(ctx, logf, "", env, "uv", args...); err != nil {
 			return fmt.Errorf("llama-cpp-python wheel installation from %s did not complete; requires a wheel matching the requirement, Python, OS/architecture, Linux glibc and Torch CUDA backend. No compiler build or CPU fallback was attempted: %w", index, err)
 		}
