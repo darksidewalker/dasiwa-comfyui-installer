@@ -86,3 +86,14 @@ func TestLlamaConstraintCapsOnlyWithoutAvx512(t *testing.T) {
 func TestAvx512SupportedDoesNotPanic(t *testing.T) {
 	_ = avx512Supported() // hardware-dependent; only the call must be safe
 }
+
+func TestNvidiaRuntimeNeeded(t *testing.T) {
+	if !nvidiaRuntimeNeeded("windows", "13.5") {
+		t.Fatal("windows+nvidia must need the runtime DLLs")
+	}
+	for _, tc := range [][2]string{{"linux", "13.5"}, {"windows", ""}, {"windows", "  "}, {"darwin", "12.1"}} {
+		if nvidiaRuntimeNeeded(tc[0], tc[1]) {
+			t.Fatalf("%v must not need the runtime DLLs", tc)
+		}
+	}
+}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 
@@ -40,6 +41,14 @@ func llamaConstraint(line string, avx512 bool) string {
 		parts = append(parts, avx512Ceiling)
 	}
 	return strings.Join(parts, ",")
+}
+
+// nvidiaRuntimeNeeded reports whether the NVIDIA CUDA runtime DLL packages must
+// be installed beside llama-cpp. Only Windows NVIDIA builds need them on disk;
+// the worker exposes them to the offload via os.add_dll_directory. Linux, AMD
+// and CPU keep their own DLL resolution and are left alone.
+func nvidiaRuntimeNeeded(goos, cuda string) bool {
+	return goos == "windows" && strings.TrimSpace(cuda) != ""
 }
 
 func llamaIndex(cuda string) (string, error) {
@@ -85,6 +94,13 @@ func prepareLlama(ctx context.Context, env []string, python, reqPath string, log
 		args := []string{"pip", "install", "--python", python, "--only-binary", "llama-cpp-python", "--reinstall-package", "llama-cpp-python", "--index", index, req}
 		if err := runutil.Command(ctx, logf, "", env, "uv", args...); err != nil {
 			return fmt.Errorf("llama-cpp-python wheel installation from %s did not complete; requires a wheel matching the requirement, Python, OS/architecture, Linux glibc and Torch CUDA backend. No compiler build or CPU fallback was attempted: %w", index, err)
+		}
+		if nvidiaRuntimeNeeded(runtime.GOOS, cuda) {
+			log(logf, "Installing NVIDIA CUDA runtime DLLs (cuda-runtime, cublas, nvrtc) for the llama-cpp GPU offload...")
+			nv := []string{"pip", "install", "--python", python, "nvidia-cuda-runtime", "nvidia-cublas", "nvidia-cuda-nvrtc"}
+			if err := runutil.Command(ctx, logf, "", env, "uv", nv...); err != nil {
+				log(logf, "NVIDIA CUDA runtime install did not complete; the GPU offload may fall back to CPU: "+err.Error())
+			}
 		}
 	}
 	return nil
